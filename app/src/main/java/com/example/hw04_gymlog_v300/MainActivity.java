@@ -11,21 +11,26 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.hw04_gymlog_v300.database.GymLogRepository;
+import com.example.hw04_gymlog_v300.database.entities.GymLog;
 import com.example.hw04_gymlog_v300.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String TAG = "DAC_GYMLOG";
+    ActivityMainBinding binding;
+    private GymLogRepository repository;
+    public static final String TAG = "DAC_GYMLOG";
     String mExercise ="";
     double mWeight =0.0;
     int mReps = 0;
 
-    ActivityMainBinding binding;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        repository = GymLogRepository.getRepository((getApplication()));
 
         binding.logDisplayTextView.setMovementMethod(new ScrollingMovementMethod());
 
@@ -33,10 +38,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 getInformationFromDisplay();
+                insertGymLogRecord();
                 updateDisplay();
             }
         });
 
+    }
+
+    private void insertGymLogRecord() {
+        GymLog log = new GymLog(mExercise, mWeight, mReps);
+        repository.insertGymLog(log);
     }
 
     private void updateDisplay() {
@@ -44,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
         String newDisplay = String.format("Exercise:%s%nWeight:%.2f%nReps:%d%n=-=-=%n%s", mExercise, mWeight, mReps, currentInfo);
         Log.d(TAG, "current info: " + currentInfo);
         binding.logDisplayTextView.setText(newDisplay);
+        Log.i(TAG, repository.getAllLogs().toString());
     }
 
     private void getInformationFromDisplay() {
