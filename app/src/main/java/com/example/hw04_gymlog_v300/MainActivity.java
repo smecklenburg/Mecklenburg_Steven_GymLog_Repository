@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
         SharedPreferences sharedPreferences = getSharedPreferences(getString(R.string.preference_file_key),
                 Context.MODE_PRIVATE);
 
-            loggedInUserId = sharedPreferences.getInt(getString(R.string.preference_userId_key, LOGGED_OUT);
+        loggedInUserId = sharedPreferences.getInt(getString(R.string.preference_userId_key), LOGGED_OUT);
 
         if (loggedInUserId == LOGGED_OUT & savedInstanceState != null && savedInstanceState.containsKey(SAVED_INSTANCE_STATE_USERID_KEY)) {
             loggedInUserId = savedInstanceState.getInt(SAVED_INSTANCE_STATE_USERID_KEY, LOGGED_OUT);
@@ -191,10 +191,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateDisplay() {
-        LiveData<List<GymLog>> logObserver = repository.getAllLogsByUserId(loggedInUserId);
-        logObserver.observe(this, List<GymLog> -> {
-
-        });
+        ArrayList<GymLog> allLogs = repository.getAllLogsByUserId(loggedInUserId);
         if (allLogs.isEmpty()) {
             binding.logDisplayTextView.setText(R.string.nothing_to_show_time_to_hit_the_gym);
         }
