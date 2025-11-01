@@ -5,7 +5,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -16,24 +15,33 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 
+import com.example.hw04_gymlog_v300.database.GymLogDatabase;
 import com.example.hw04_gymlog_v300.database.GymLogRepository;
 import com.example.hw04_gymlog_v300.database.entities.GymLog;
 import com.example.hw04_gymlog_v300.database.entities.User;
 import com.example.hw04_gymlog_v300.databinding.ActivityMainBinding;
+import com.example.hw04_gymlog_v300.viewHolders.GymLogAdapter;
+import com.example.hw04_gymlog_v300.viewHolders.GymLogViewModel;
 
-import java.util.ArrayList;
 import java.util.List;
+
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String MAIN_ACTIVITY_USER_ID = "com.example.hw04_gymlog_v300.MAIN_ACTIVITY_USER_ID";
-    static final String SHARED_PREFERENCE_USERID_KEY = "com.example.hw04_gymlog_v300.SHARED_PREFERENCE_USERID_KEY";
     private static final int LOGGED_OUT = -1;
     private static final String SAVED_INSTANCE_STATE_USERID_KEY = "com.example.hw04_gymlog_v300.SAVED_INSTANCE_STATE_USERID_KEY";
     ActivityMainBinding binding;
     private GymLogRepository repository;
+
+    private GymLogAdapter adapter;
+
+    private GymLogViewModel gymLogViewModel;
     public static final String TAG = "DAC_GYMLOG";
     String mExercise ="";
     double mWeight =0.0;
@@ -48,8 +56,21 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        gymLogViewModel = new ViewModelProvider(this).get(GymLogViewModel.class);
+
+        RecyclerView recyclerView = binding.logDisplayRecyclerView;
+        /*final GymLogAdapter*/ adapter = new GymLogAdapter(new GymLogAdapter.GymLogDiff());
+        recyclerView.setAdapter(adapter);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
         repository = GymLogRepository.getRepository(getApplication());
         loginUser(savedInstanceState);
+
+        if (loggedInUserId != -1) {
+            gymLogViewModel.getAllLogsById(loggedInUserId).observe(this, gymLogs -> {
+                adapter.submitList(gymLogs);
+            });
+        }
 
         //User is not logged in at this point, go to login screen
         if (loggedInUserId == -1) {
@@ -58,22 +79,15 @@ public class MainActivity extends AppCompatActivity {
         }
         updateSharedPreference();
 
+        //TODO: Remove two lines below
         repository = GymLogRepository.getRepository((getApplication()));
-        binding.logDisplayTextView.setMovementMethod(new ScrollingMovementMethod());
-        updateDisplay();
         binding.logButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                Log.d(TAG, "Button clicked");
                 getInformationFromDisplay();
+                Log.d(TAG, "Data read: " + mExercise + " " + mWeight + " " + mReps);
                 insertGymLogRecord();
-                updateDisplay();
-            }
-        });
-
-        binding.exerciseInputEditText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                updateDisplay();
             }
         });
     }
@@ -101,6 +115,13 @@ public class MainActivity extends AppCompatActivity {
             this.user = user;
             if (user != null) {
                 invalidateOptionsMenu();
+                Log.d(TAG, "User loaded: " + user.getUsername() + " (id=" + user.getId() + ")");
+
+                gymLogViewModel.getAllLogsById(user.getId())
+                        .observe(this, gymLogs -> {
+                            Log.d(TAG, "Observer triggered: " + gymLogs.size() + " logs");
+                            adapter.submitList(gymLogs);
+                        });
             }
         });
     }
@@ -188,18 +209,6 @@ public class MainActivity extends AppCompatActivity {
         }
         GymLog log = new GymLog(mExercise, mWeight, mReps, loggedInUserId);
         repository.insertGymLog(log);
-    }
-
-    private void updateDisplay() {
-        ArrayList<GymLog> allLogs = repository.getAllLogsByUserId(loggedInUserId);
-        if (allLogs.isEmpty()) {
-            binding.logDisplayTextView.setText(R.string.nothing_to_show_time_to_hit_the_gym);
-        }
-        StringBuilder sb = new StringBuilder();
-        for (GymLog log : allLogs) {
-            sb.append(log);
-        }
-        binding.logDisplayTextView.setText(sb.toString());
     }
 
     private void getInformationFromDisplay() {

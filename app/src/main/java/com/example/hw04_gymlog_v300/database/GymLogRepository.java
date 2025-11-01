@@ -1,5 +1,7 @@
 package com.example.hw04_gymlog_v300.database;
 
+import static com.example.hw04_gymlog_v300.MainActivity.TAG;
+
 import android.app.Application;
 import android.util.Log;
 
@@ -44,7 +46,7 @@ public class GymLogRepository {
         try {
             return future.get();
         } catch (InterruptedException | ExecutionException e) {
-            Log.d(MainActivity.TAG, "Problem getting GymLogRepository, thread error.");
+            Log.d(TAG, "Problem getting GymLogRepository, thread error.");
         }
         return null;
     }
@@ -60,8 +62,7 @@ public class GymLogRepository {
         try {
             return future.get();
         } catch (InterruptedException | ExecutionException e) {
-            e.printStackTrace();
-            Log.i(MainActivity.TAG, "Problem when getting all GymLogs in the repository");
+            Log.i(TAG, "Problem when getting all GymLogs in the repository");
         }
         return null;
     }
@@ -74,6 +75,7 @@ public class GymLogRepository {
     }
 
     public void insertUser(User...user) {
+        Log.d(TAG, "Repository inserting : " + user);
         GymLogDatabase.databaseWriteExecutor.execute(()->
         {
             userDAO.insert(user);
@@ -89,19 +91,7 @@ public class GymLogRepository {
         return userDAO.getUserByUserId(userId);
     }
 
-    public ArrayList<GymLog> getAllLogsByUserId(int loggedInUserId) {
-        Future<ArrayList<GymLog>> future = GymLogDatabase.databaseWriteExecutor.submit(
-                new Callable<ArrayList<GymLog>>() {
-                    @Override
-                    public ArrayList<GymLog> call() throws Exception {
-                        return (ArrayList<GymLog>) gymLogDAO.getRecordsByUserId(loggedInUserId);
-                    }
-                });
-        try {
-            return future.get();
-        } catch (InterruptedException | ExecutionException e) {
-            Log.i(MainActivity.TAG, "Problem when getting all GymLogs in the repository");
-        }
-        return null;
+    public LiveData<List<GymLog>> getAllLogsByUserIdLiveData(int loggedInUserId) {
+        return gymLogDAO.getRecordsByUserIdLiveData(loggedInUserId);
     }
 }
